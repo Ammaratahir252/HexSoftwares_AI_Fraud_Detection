@@ -354,25 +354,4 @@ The training thread and request-handling thread share the `STATE` dictionary. Py
 
 ---
 
-## GitHub Repository Setup
-
-```bash
-git init
-git add .
-git commit -m "feat: AI fraud detection system — HexSoftwares Internship Task 3"
-git remote add origin https://github.com/YOUR_USERNAME/HexSoftwares_AI_Fraud_Detection.git
-git push -u origin main
-```
-
-
----
-
-## LinkedIn Post Checklist
-
-- [ ] Share internship status mentioning `@HexSoftwares`
-- [ ] Record a screen capture of the dashboard (Overview + Simulator pages recommended)
-- [ ] Post completion update with video and GitHub repository link
-
----
-
 *HexSoftwares Internship Program · Innovate | Connect | Inspire*
