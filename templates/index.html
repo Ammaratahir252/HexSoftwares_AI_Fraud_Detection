@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FraudShield AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* ─── TOKENS ─────────────────────────────────────────────────────────────── */
+:root {
+  --bg:          #0a0c10;
+  --surface-1:   #0f1117;
+  --surface-2:   #151820;
+  --surface-3:   #1c2030;
+  --border:      rgba(255,255,255,0.07);
+  --border-2:    rgba(255,255,255,0.12);
+  --text-1:      #f0f2f5;
+  --text-2:      #8b95a5;
+  --text-3:      #515d6e;
+  --blue:        #4f8ef7;
+  --blue-dim:    rgba(79,142,247,0.12);
+  --green:       #22c55e;
+  --green-dim:   rgba(34,197,94,0.10);
+  --red:         #f43f5e;
+  --red-dim:     rgba(244,63,94,0.10);
+  --amber:       #f59e0b;
+  --amber-dim:   rgba(245,158,11,0.10);
+  --radius:      10px;
+  --radius-lg:   16px;
+  --font-mono:   'IBM Plex Mono', monospace;
+  --font-sans:   'DM Sans', sans-serif;
+  --sidebar-w:   220px;
+  --header-h:    56px;
+}
+
+/* ─── RESET ──────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text-1);
+  min-height: 100vh;
+  display: flex;
+  overflow: hidden;
+}
+button { font-family: var(--font-sans); cursor: pointer; border: none; outline: none; }
+input, select { font-family: var(--font-mono); outline: none; border: none; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 3px; }
+
+/* ─── LAYOUT ─────────────────────────────────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--surface-1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 50;
+}
+
+#main-content {
+  margin-left: var(--sidebar-w);
+  width: calc(100% - var(--sidebar-w));
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── SIDEBAR ────────────────────────────────────────────────────────────── */
+.brand {
+  padding: 0 18px;
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.brand-icon {
+  width: 28px; height: 28px;
+  background: var(--blue);
+  border-radius: 7px;
+  display: grid; place-items: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.brand-name { font-size: 14px; font-weight: 600; letter-spacing: -0.3px; }
+.brand-badge {
+  margin-left: auto;
+  font-size: 9px; font-family: var(--font-mono);
+  background: var(--blue-dim); color: var(--blue);
+  border: 1px solid rgba(79,142,247,0.25);
+  padding: 2px 6px; border-radius: 4px; letter-spacing: 0.5px;
+}
+
+.nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
+.nav-section-label {
+  font-size: 10px; font-family: var(--font-mono);
+  color: var(--text-3); letter-spacing: 1.5px; text-transform: uppercase;
+  padding: 8px 8px 4px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: var(--radius);
+  color: var(--text-2); font-size: 13.5px; font-weight: 400;
+  cursor: pointer; transition: all 0.15s; margin-bottom: 1px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.nav-item:hover { background: var(--surface-3); color: var(--text-1); }
+.nav-item.active { background: var(--blue-dim); color: var(--blue); font-weight: 500; }
+.nav-item .icon { width: 16px; text-align: center; font-size: 14px; flex-shrink: 0; }
+.nav-item .badge-count {
+  margin-left: auto; font-size: 10px; font-family: var(--font-mono);
+  background: var(--red-dim); color: var(--red);
+  border: 1px solid rgba(244,63,94,0.2);
+  padding: 1px 6px; border-radius: 20px;
+}
+
+.sidebar-footer {
+  padding: 14px 10px;
+  border-top: 1px solid var(--border);
+}
+.train-btn {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 9px 0;
+  background: var(--blue);
+  color: #fff; font-size: 13px; font-weight: 600;
+  border-radius: var(--radius);
+  transition: opacity 0.15s, transform 0.1s;
+}
+.train-btn:hover { opacity: 0.88; }
+.train-btn:active { transform: scale(0.98); }
+.train-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.progress-wrap { margin-top: 10px; display: none; }
+.progress-label { font-size: 11px; color: var(--text-2); font-family: var(--font-mono); margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress-track { height: 3px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--blue); border-radius: 2px; transition: width 0.4s ease; width: 0%; }
+
+/* ─── TOPBAR ─────────────────────────────────────────────────────────────── */
+#topbar {
+  height: var(--header-h);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 16px;
+  flex-shrink: 0;
+  background: var(--surface-1);
+}
+.page-title { font-size: 15px; font-weight: 600; }
+.topbar-sep { width: 1px; height: 18px; background: var(--border-2); }
+.topbar-meta { font-size: 12px; color: var(--text-2); font-family: var(--font-mono); }
+.status-pill {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-family: var(--font-mono);
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid;
+}
+.status-pill.idle     { color: var(--text-3); border-color: var(--border-2); background: transparent; }
+.status-pill.training { color: var(--amber);  border-color: rgba(245,158,11,0.3); background: var(--amber-dim); }
+.status-pill.ready    { color: var(--green);  border-color: rgba(34,197,94,0.3);  background: var(--green-dim); }
+.status-pill.error    { color: var(--red);    border-color: rgba(244,63,94,0.3);  background: var(--red-dim); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status-dot.blink { animation: blink 1.4s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ─── PAGES ──────────────────────────────────────────────────────────────── */
+.page { display: none; padding: 28px; flex: 1; }
+.page.active { display: block; }
+
+/* ─── OVERVIEW PAGE ──────────────────────────────────────────────────────── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.kpi {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  transition: border-color 0.2s;
+}
+.kpi:hover { border-color: var(--border-2); }
+.kpi-label { font-size: 11px; font-family: var(--font-mono); color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+.kpi-value { font-size: 28px; font-weight: 600; line-height: 1; letter-spacing: -1px; }
+.kpi-sub { margin-top: 6px; font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 5px; }
+.delta { font-size: 11px; font-family: var(--font-mono); padding: 1px 6px; border-radius: 4px; }
+.delta.up   { background: var(--green-dim); color: var(--green); }
+.delta.down { background: var(--red-dim);   color: var(--red); }
+.delta.neu  { background: var(--blue-dim);  color: var(--blue); }
+
+/* 2-col layout for charts */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.full-w { grid-column: 1 / -1; }
+
+/* Cards */
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.panel-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.panel-title { font-size: 13px; font-weight: 600; }
+.panel-sub { font-size: 12px; color: var(--text-2); margin-left: auto; font-family: var(--font-mono); }
+.panel-body { padding: 20px; }
+.panel-body-tight { padding: 12px 20px; }
+
+canvas { display: block; }
+
+/* ─── MODEL ROWS ─────────────────────────────────────────────────────────── */
+.model-table { width: 100%; border-collapse: collapse; }
+.model-table th {
+  font-size: 10px; font-family: var(--font-mono); color: var(--text-3);
+  text-transform: uppercase; letter-spacing: 1px;
+  padding: 0 0 10px; text-align: left; border-bottom: 1px solid var(--border);
+}
+.model-table th:not(:first-child) { text-align: right; }
+.model-table td { padding: 11px 0; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
+.model-table td:not(:first-child) { text-align: right; font-family: var(--font-mono); }
+.model-table tr:last-child td { border-bottom: none; }
+.model-table tr:hover td { background: rgba(255,255,255,0.015); }
+.model-name { display: flex; align-items: center; gap: 9px; }
+.model-color { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.score-tag {
+  display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 12px;
+  font-family: var(--font-mono); font-weight: 500;
+}
+.score-tag.best { background: var(--green-dim); color: var(--green); }
+.score-tag.good { background: var(--blue-dim);  color: var(--blue); }
+.score-tag.ok   { background: var(--amber-dim); color: var(--amber); }
+.best-badge { font-size: 9px; font-family: var(--font-mono); background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.2); padding: 2px 7px; border-radius: 4px; margin-left: 6px; }
+
+/* ─── FEATURE IMPORTANCE ─────────────────────────────────────────────────── */
+.feat-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.feat-row:last-child { border-bottom: none; }
+.feat-name { width: 200px; font-size: 12px; font-family: var(--font-mono); color: var(--text-2); flex-shrink: 0; }
+.feat-track { flex: 1; height: 5px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+.feat-fill  { height: 100%; border-radius: 3px; background: var(--blue); transition: width 1s cubic-bezier(.4,0,.2,1); }
+.feat-pct   { width: 46px; text-align: right; font-size: 12px; font-family: var(--font-mono); color: var(--text-2); }
+
+/* ─── CONFUSION MATRIX ───────────────────────────────────────────────────── */
+.cm-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cm-cell { border-radius: 10px; padding: 16px; text-align: center; border: 1px solid; }
+.cm-val  { font-size: 26px; font-weight: 600; font-family: var(--font-mono); line-height: 1; }
+.cm-lbl  { font-size: 10px; font-family: var(--font-mono); color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; }
+.cm-tp { background: var(--green-dim); border-color: rgba(34,197,94,0.2);  color: var(--green); }
+.cm-fp { background: var(--amber-dim); border-color: rgba(245,158,11,0.2); color: var(--amber); }
+.cm-fn { background: var(--red-dim);   border-color: rgba(244,63,94,0.2);  color: var(--red); }
+.cm-tn { background: var(--blue-dim);  border-color: rgba(79,142,247,0.2); color: var(--blue); }
+
+/* ─── SIMULATOR PAGE ─────────────────────────────────────────────────────── */
+.sim-layout { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-family: var(--font-mono); color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; display: block; }
+.form-input {
+  width: 100%; background: var(--surface-2);
+  border: 1px solid var(--border-2);
+  border-radius: 8px; padding: 9px 13px;
+  color: var(--text-1); font-size: 13px;
+  transition: border-color 0.15s;
+}
+.form-input:focus { border-color: var(--blue); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-select { appearance: none; cursor: pointer; }
+
+.run-btn {
+  width: 100%; padding: 11px;
+  background: var(--blue); color: #fff;
+  font-size: 13.5px; font-weight: 600; letter-spacing: 0.3px;
+  border-radius: 9px;
+  transition: opacity 0.15s;
+  margin-top: 4px;
+}
+.run-btn:hover { opacity: 0.87; }
+.run-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Risk result card */
+.risk-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  padding: 28px;
+  text-align: center;
+  transition: border-color 0.3s, background 0.3s;
+  margin-top: 14px;
+}
+.risk-card.LOW    { background: var(--green-dim); border-color: rgba(34,197,94,0.25); }
+.risk-card.MEDIUM { background: var(--amber-dim); border-color: rgba(245,158,11,0.25); }
+.risk-card.HIGH   { background: var(--red-dim);   border-color: rgba(244,63,94,0.25); }
+.risk-number { font-size: 56px; font-weight: 600; font-family: var(--font-mono); line-height: 1; letter-spacing: -2px; }
+.risk-card.LOW    .risk-number { color: var(--green); }
+.risk-card.MEDIUM .risk-number { color: var(--amber); }
+.risk-card.HIGH   .risk-number { color: var(--red); }
+.risk-tier-lbl { font-size: 11px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 2px; color: var(--text-2); margin-top: 6px; }
+.risk-verdict { font-size: 15px; font-weight: 600; margin-top: 12px; }
+.risk-card.LOW    .risk-verdict { color: var(--green); }
+.risk-card.MEDIUM .risk-verdict { color: var(--amber); }
+.risk-card.HIGH   .risk-verdict { color: var(--red); }
+.risk-gauge-wrap { margin-top: 16px; }
+.risk-gauge-track { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.risk-gauge-fill  { height: 100%; border-radius: 2px; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+
+/* Factor table */
+.factor-list { margin-top: 20px; }
+.factor-item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.factor-item:last-child { border-bottom: none; }
+.factor-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.factor-label { flex: 1; color: var(--text-2); }
+.factor-value { font-family: var(--font-mono); font-size: 12px; }
+
+/* ─── LIVE FEED PAGE ─────────────────────────────────────────────────────── */
+.feed-layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+.feed-controls {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+}
+.feed-btn {
+  padding: 7px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
+  transition: all 0.15s;
+}
+.feed-btn.primary { background: var(--blue); color: #fff; }
+.feed-btn.primary:hover { opacity: 0.85; }
+.feed-btn.secondary { background: var(--surface-2); border: 1px solid var(--border-2); color: var(--text-1); }
+.feed-btn.secondary:hover { background: var(--surface-3); }
+.feed-stats { margin-left: auto; display: flex; gap: 16px; }
+.feed-stat { text-align: right; }
+.feed-stat-val { font-size: 18px; font-weight: 600; font-family: var(--font-mono); line-height: 1; }
+.feed-stat-lbl { font-size: 10px; color: var(--text-3); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+.tx-table { width: 100%; border-collapse: collapse; }
+.tx-table th { font-size: 10px; font-family: var(--font-mono); color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; padding: 0 12px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.tx-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.tx-table tr:last-child td { border-bottom: none; }
+.tx-table tr:hover td { background: rgba(255,255,255,0.015); }
+.tx-table tr.new td { animation: rowIn 0.35s ease; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.tx-id { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); }
+.tx-merchant { font-weight: 500; }
+.tx-amount { font-family: var(--font-mono); font-weight: 500; }
+.tier-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-family: var(--font-mono);
+  padding: 3px 9px; border-radius: 5px; border: 1px solid;
+}
+.tier-chip.LOW    { background: var(--green-dim); color: var(--green); border-color: rgba(34,197,94,0.25); }
+.tier-chip.MEDIUM { background: var(--amber-dim); color: var(--amber); border-color: rgba(245,158,11,0.25); }
+.tier-chip.HIGH   { background: var(--red-dim);   color: var(--red);   border-color: rgba(244,63,94,0.25); }
+
+/* Feed sidebar */
+.mini-stat { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+.mini-stat:last-child { border-bottom: none; }
+.mini-stat-label { font-size: 10px; font-family: var(--font-mono); color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.mini-stat-value { font-size: 22px; font-weight: 600; font-family: var(--font-mono); }
+.mini-stat-sub { font-size: 11px; color: var(--text-2); margin-top: 4px; }
+
+/* ─── EMPTY / LOADING STATE ──────────────────────────────────────────────── */
+.empty-state {
+  padding: 48px 20px; text-align: center; color: var(--text-3);
+  font-size: 13px; font-family: var(--font-mono);
+}
+.empty-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.5; }
+
+/* ─── UTILITY ────────────────────────────────────────────────────────────── */
+.text-green { color: var(--green); }
+.text-red   { color: var(--red); }
+.text-amber { color: var(--amber); }
+.text-blue  { color: var(--blue); }
+.text-muted { color: var(--text-2); }
+.mono       { font-family: var(--font-mono); }
+.divider    { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* ─── SPLASH ─────────────────────────────────────────────────────────────── */
+#splash {
+  position: fixed; inset: 0; z-index: 999;
+  background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px;
+  transition: opacity 0.5s;
+}
+#splash.hidden { opacity: 0; pointer-events: none; }
+.splash-logo { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+.splash-logo span { color: var(--blue); }
+.splash-sub { font-size: 12px; font-family: var(--font-mono); color: var(--text-3); }
+.splash-progress { width: 280px; }
+.splash-progress-track { height: 2px; background: var(--surface-3); border-radius: 1px; overflow: hidden; }
+.splash-progress-fill { height: 100%; background: var(--blue); border-radius: 1px; transition: width 0.4s ease; width: 0%; }
+.splash-msg { font-size: 12px; font-family: var(--font-mono); color: var(--text-2); min-height: 18px; text-align: center; max-width: 320px; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+  <div class="splash-logo">Fraud<span>Shield</span> AI</div>
+  <div class="splash-progress">
+    <div class="splash-progress-track"><div class="splash-progress-fill" id="splashFill"></div></div>
+  </div>
+  <div class="splash-msg" id="splashMsg">Initializing…</div>
+</div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="brand">
+    <div class="brand-icon">🛡</div>
+    <div class="brand-name">FraudShield</div>
+    <div class="brand-badge">AI</div>
+  </div>
+
+  <div class="nav">
+    <div class="nav-section-label">Analytics</div>
+    <a class="nav-item active" data-page="overview" onclick="nav(this)">
+      <span class="icon">◻</span> Overview
+    </a>
+    <a class="nav-item" data-page="models" onclick="nav(this)">
+      <span class="icon">◈</span> Models
+    </a>
+    <a class="nav-item" data-page="features" onclick="nav(this)">
+      <span class="icon">⊟</span> Features
+    </a>
+
+    <div class="nav-section-label" style="margin-top:10px">Operations</div>
+    <a class="nav-item" data-page="simulator" onclick="nav(this)">
+      <span class="icon">⊕</span> Simulator
+    </a>
+    <a class="nav-item" data-page="feed" onclick="nav(this)">
+      <span class="icon">▷</span> Live Feed
+      <span class="badge-count" id="alertCount">0</span>
+    </a>
+  </div>
+
+  <div class="sidebar-footer">
+    <button class="train-btn" id="trainBtn" onclick="startTraining()">
+      <span>⟳</span> Train Models
+    </button>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label" id="sidebarProgressMsg">Starting…</div>
+      <div class="progress-track"><div class="progress-fill" id="sidebarProgressFill"></div></div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main-content">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="page-title" id="topbarTitle">Overview</div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-meta" id="topbarMeta">—</div>
+    <div class="status-pill idle" id="statusPill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Not trained</span>
+    </div>
+  </div>
+
+  <!-- PAGE: OVERVIEW -->
+  <div class="page active" id="page-overview">
+    <div class="kpi-row" id="kpiRow">
+      <div class="kpi"><div class="kpi-label">Total Transactions</div><div class="kpi-value" id="kpi-total">—</div><div class="kpi-sub"><span class="delta neu" id="kpi-fraud-pct">—</span> fraud rate</div></div>
+      <div class="kpi"><div class="kpi-label">Fraud Detected</div><div class="kpi-value text-red" id="kpi-fraud">—</div><div class="kpi-sub"><span class="text-muted">avg $</span><span id="kpi-fraud-amt">—</span></div></div>
+      <div class="kpi"><div class="kpi-label">Best AUC-ROC</div><div class="kpi-value text-blue" id="kpi-auc">—</div><div class="kpi-sub"><span class="text-muted" id="kpi-best-name">—</span></div></div>
+      <div class="kpi"><div class="kpi-label">Best F1 Score</div><div class="kpi-value text-green" id="kpi-f1">—</div><div class="kpi-sub"><span class="delta up">4 models trained</span></div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">ROC Curves</div>
+          <div class="panel-sub">all models</div>
+        </div>
+        <div class="panel-body">
+          <canvas id="rocCanvas" height="220"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Precision–Recall</div>
+          <div class="panel-sub">all models</div>
+        </div>
+        <div class="panel-body">
+          <canvas id="prCanvas" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Confusion Matrix</div>
+          <div class="panel-sub" id="cm-model-name">Random Forest</div>
+        </div>
+        <div class="panel-body">
+          <div class="cm-wrap" id="cmWrap"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Dataset Statistics</div>
+          <div class="panel-sub">training set</div>
+        </div>
+        <div class="panel-body">
+          <div id="datasetStats">
+            <div class="empty-state"><div class="empty-icon">📊</div>Train models to see stats</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: MODELS -->
+  <div class="page" id="page-models">
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-header">
+        <div class="panel-title">Model Leaderboard</div>
+        <div class="panel-sub">ranked by AUC-ROC</div>
+      </div>
+      <div class="panel-body-tight">
+        <div id="modelTableWrap">
+          <div class="empty-state"><div class="empty-icon">◈</div>Train models to see results</div>
+        </div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">AUC-ROC per Model</div></div>
+        <div class="panel-body"><canvas id="aucBarCanvas" height="200"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">F1 Score per Model</div></div>
+        <div class="panel-body"><canvas id="f1BarCanvas" height="200"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: FEATURES -->
+  <div class="page" id="page-features">
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Feature Importances</div>
+          <div class="panel-sub">Random Forest</div>
+        </div>
+        <div class="panel-body">
+          <div id="featureList">
+            <div class="empty-state"><div class="empty-icon">⊟</div>Train models to see importances</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Feature Radar</div>
+          <div class="panel-sub">top 8</div>
+        </div>
+        <div class="panel-body">
+          <canvas id="radarCanvas" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-header">
+        <div class="panel-title">Feature Engineering</div>
+        <div class="panel-sub">engineered columns</div>
+      </div>
+      <div class="panel-body">
+        <table class="model-table">
+          <thead><tr><th>Feature</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code class="mono text-blue">log_amount</code></td><td class="text-muted mono">engineered</td><td class="text-muted">Log-normalized transaction amount (log1p)</td></tr>
+            <tr><td><code class="mono text-blue">is_night</code></td><td class="text-muted mono">engineered</td><td class="text-muted">1 if hour &lt; 6 or ≥ 22</td></tr>
+            <tr><td><code class="mono text-blue">risk_composite</code></td><td class="text-muted mono">engineered</td><td class="text-muted">mrisk × new_device × (1 − country_match)</td></tr>
+            <tr><td><code class="mono text-blue">high_freq</code></td><td class="text-muted mono">engineered</td><td class="text-muted">1 if transactions_last_24h &gt; 5</td></tr>
+            <tr><td><code class="mono text-blue">far_from_home</code></td><td class="text-muted mono">engineered</td><td class="text-muted">1 if distance_from_home &gt; 100 km</td></tr>
+            <tr><td><code class="mono text-amber">V1–V5</code></td><td class="text-muted mono">behavioral</td><td class="text-muted">PCA-like anonymized behavioral components</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: SIMULATOR -->
+  <div class="page" id="page-simulator">
+    <div class="sim-layout">
+      <div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">Transaction Parameters</div></div>
+          <div class="panel-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Amount (USD)</label>
+                <input class="form-input" id="s-amount" type="number" value="250" min="1">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Hour (0–23)</label>
+                <input class="form-input" id="s-hour" type="number" value="14" min="0" max="23">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Distance from Home (km)</label>
+                <input class="form-input" id="s-dist" type="number" value="12" min="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Txns Last 24 h</label>
+                <input class="form-input" id="s-freq" type="number" value="2" min="0">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Merchant Risk (0–1)</label>
+                <input class="form-input" id="s-mrisk" type="number" value="0.15" min="0" max="1" step="0.05">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Country Match</label>
+                <select class="form-input form-select" id="s-country">
+                  <option value="1">Yes</option>
+                  <option value="0">No</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">New Device</label>
+                <select class="form-input form-select" id="s-device">
+                  <option value="0">No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">V1 (Behavioral)</label>
+                <input class="form-input" id="s-v1" type="number" value="0.1" step="0.1">
+              </div>
+            </div>
+            <button class="run-btn" id="runBtn" onclick="runPrediction()">Analyze Transaction</button>
+          </div>
+        </div>
+
+        <div class="risk-card" id="riskCard" style="display:none">
+          <div class="risk-number" id="riskNumber">0%</div>
+          <div class="risk-tier-lbl" id="riskTierLbl">Fraud Probability</div>
+          <div class="risk-verdict" id="riskVerdict"></div>
+          <div class="risk-gauge-wrap">
+            <div class="risk-gauge-track"><div class="risk-gauge-fill" id="riskGaugeFill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="height:fit-content">
+        <div class="panel-header"><div class="panel-title">Risk Factors</div></div>
+        <div class="panel-body">
+          <div id="factorList">
+            <div class="empty-state"><div class="empty-icon">⊕</div>Run analysis to see factors</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: LIVE FEED -->
+  <div class="page" id="page-feed">
+    <div class="feed-layout">
+      <div>
+        <div class="feed-controls">
+          <button class="feed-btn primary" id="feedToggle" onclick="toggleFeed()">▶ Start Feed</button>
+          <button class="feed-btn secondary" onclick="clearFeed()">Clear</button>
+          <div class="feed-stats">
+            <div class="feed-stat"><div class="feed-stat-val" id="feedTotal">0</div><div class="feed-stat-lbl">Total</div></div>
+            <div class="feed-stat"><div class="feed-stat-val text-red" id="feedFraud">0</div><div class="feed-stat-lbl">Flagged</div></div>
+            <div class="feed-stat"><div class="feed-stat-val text-green" id="feedLegit">0</div><div class="feed-stat-lbl">Clean</div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-body-tight" style="padding-bottom:0">
+            <table class="tx-table">
+              <thead><tr><th>ID</th><th>Merchant</th><th>Amount</th><th>Country</th><th>Time</th><th>Risk</th></tr></thead>
+              <tbody id="feedBody"></tbody>
+            </table>
+            <div id="feedEmpty" class="empty-state"><div class="empty-icon">▷</div>Start the feed to monitor transactions</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="mini-stat"><div class="mini-stat-label">Fraud Rate (live)</div><div class="mini-stat-value text-red" id="liveFraudRate">0%</div><div class="mini-stat-sub">of monitored transactions</div></div>
+          <div class="mini-stat"><div class="mini-stat-label">Avg Risk Score</div><div class="mini-stat-value text-amber" id="liveAvgRisk">—</div><div class="mini-stat-sub">across all transactions</div></div>
+          <div class="mini-stat"><div class="mini-stat-label">High-Risk Alerts</div><div class="mini-stat-value text-red" id="liveHighRisk">0</div><div class="mini-stat-sub">require immediate review</div></div>
+          <div class="mini-stat"><div class="mini-stat-label">Throughput</div><div class="mini-stat-value text-blue" id="liveThroughput">0</div><div class="mini-stat-sub">transactions / min</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end main-content -->
+
+<script>
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let METRICS     = null;
+let pollInterval = null;
+let feedInterval = null;
+let feedRunning  = false;
+let feedTxns     = [];
+let feedAlerts   = 0;
+let feedTotal    = 0;
+let feedFraud    = 0;
+let feedRisks    = [];
+let tph          = 0; // transactions per poll
+let currentPage  = 'overview';
+
+const MODEL_COLORS = {
+  "Random Forest":       "#4f8ef7",
+  "Gradient Boosting":   "#22c55e",
+  "Logistic Regression": "#f59e0b",
+  "SVM":                 "#f43f5e"
+};
+
+// ─── NAV ───────────────────────────────────────────────────────────────────
+function nav(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  const page = el.dataset.page;
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const titles = { overview:'Overview', models:'Models', features:'Features', simulator:'Simulator', feed:'Live Feed' };
+  document.getElementById('topbarTitle').textContent = titles[page] || page;
+}
+
+// ─── TRAINING ──────────────────────────────────────────────────────────────
+async function startTraining() {
+  const btn = document.getElementById('trainBtn');
+  btn.disabled = true;
+  document.getElementById('progressWrap').style.display = 'block';
+  await fetch('/api/train', { method: 'POST' });
+  pollInterval = setInterval(pollStatus, 600);
+}
+
+async function pollStatus() {
+  const r = await fetch('/api/status');
+  const s = await r.json();
+  updateStatusUI(s);
+  if (s.status === 'ready') {
+    clearInterval(pollInterval);
+    await loadMetrics();
+    document.getElementById('trainBtn').disabled = false;
+  } else if (s.status === 'error') {
+    clearInterval(pollInterval);
+    document.getElementById('trainBtn').disabled = false;
+    document.getElementById('sidebarProgressMsg').textContent = 'Error: ' + s.error;
+  }
+}
+
+function updateStatusUI(s) {
+  const pill = document.getElementById('statusPill');
+  const dot  = document.getElementById('statusDot');
+  const txt  = document.getElementById('statusText');
+  pill.className = 'status-pill ' + s.status;
+  dot.className  = 'status-dot' + (s.status === 'training' ? ' blink' : '');
+  txt.textContent = { idle:'Not trained', training:'Training…', ready:'Ready', error:'Error' }[s.status] || s.status;
+  document.getElementById('sidebarProgressMsg').textContent = s.msg || '';
+  document.getElementById('sidebarProgressFill').style.width = s.progress + '%';
+  document.getElementById('splashFill').style.width = s.progress + '%';
+  document.getElementById('splashMsg').textContent = s.msg || '';
+  if (s.progress > 0) document.getElementById('splashFill').style.width = s.progress + '%';
+}
+
+// ─── LOAD METRICS ──────────────────────────────────────────────────────────
+async function loadMetrics() {
+  const r = await fetch('/api/metrics');
+  if (!r.ok) return;
+  METRICS = await r.json();
+  hideSplash();
+  renderAll();
+  document.getElementById('topbarMeta').textContent = `${METRICS.dataset_stats.total.toLocaleString()} transactions · best: ${METRICS.best_model}`;
+}
+
+function hideSplash() {
+  document.getElementById('splash').classList.add('hidden');
+}
+
+function renderAll() {
+  renderKPIs();
+  renderROC();
+  renderPR();
+  renderCM();
+  renderDatasetStats();
+  renderModelTable();
+  renderBarCharts();
+  renderFeatures();
+  renderRadar();
+}
+
+// ─── KPIs ──────────────────────────────────────────────────────────────────
+function renderKPIs() {
+  const ds  = METRICS.dataset_stats;
+  const bm  = METRICS.models[METRICS.best_model];
+  document.getElementById('kpi-total').textContent     = ds.total.toLocaleString();
+  document.getElementById('kpi-fraud').textContent     = ds.fraud.toLocaleString();
+  document.getElementById('kpi-fraud-pct').textContent = ds.fraud_pct + '%';
+  document.getElementById('kpi-fraud-amt').textContent = ds.avg_fraud_amount.toFixed(0);
+  document.getElementById('kpi-auc').textContent       = bm.auc.toFixed(4);
+  document.getElementById('kpi-f1').textContent        = bm.f1.toFixed(4);
+  document.getElementById('kpi-best-name').textContent = METRICS.best_model;
+}
+
+// ─── CHARTS UTIL ───────────────────────────────────────────────────────────
+function setupCanvas(id) {
+  const canvas = document.getElementById(id);
+  const dpr    = window.devicePixelRatio || 1;
+  const W      = canvas.clientWidth;
+  const H      = canvas.clientHeight || parseInt(canvas.getAttribute('height'));
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, W, H };
+}
+
+function drawAxes(ctx, pad, W, H, steps=4) {
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= steps; i++) {
+    const x = pad.l + i * (W - pad.l - pad.r) / steps;
+    const y = pad.t + i * (H - pad.t - pad.b) / steps;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, H - pad.b); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+  ctx.fillStyle = '#515d6e'; ctx.font = `10px 'IBM Plex Mono'`;
+  const labels = ['0','0.25','0.5','0.75','1'];
+  labels.forEach((l, i) => {
+    const x = pad.l + i * (W - pad.l - pad.r) / steps;
+    const y = pad.t + i * (H - pad.t - pad.b) / steps;
+    ctx.textAlign = 'center'; ctx.fillText(l, x, H - pad.b + 14);
+    if (i > 0) { ctx.textAlign = 'right'; ctx.fillText(l, pad.l - 5, H - pad.b - i * (H - pad.t - pad.b) / steps + 4); }
+  });
+}
+
+// ─── ROC ───────────────────────────────────────────────────────────────────
+function renderROC() {
+  const { ctx, W, H } = setupCanvas('rocCanvas');
+  const pad = { t:12, r:12, b:30, l:36 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  drawAxes(ctx, pad, W, H);
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t+ph); ctx.lineTo(pad.l+pw, pad.t); ctx.stroke();
+  ctx.setLineDash([]);
+  Object.entries(METRICS.models).forEach(([name, m]) => {
+    ctx.strokeStyle = MODEL_COLORS[name]; ctx.lineWidth = 2;
+    ctx.shadowColor = MODEL_COLORS[name]; ctx.shadowBlur = 6;
+    ctx.beginPath();
+    m.fpr.forEach((f, i) => {
+      const x = pad.l + f * pw, y = pad.t + ph - m.tpr[i] * ph;
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.stroke(); ctx.shadowBlur = 0;
+  });
+  // Legend
+  Object.entries(METRICS.models).forEach(([name, m], i) => {
+    const lx = pad.l + 8, ly = pad.t + 8 + i * 18;
+    ctx.fillStyle = MODEL_COLORS[name]; ctx.fillRect(lx, ly - 5, 14, 2);
+    ctx.fillStyle = '#8b95a5'; ctx.font = `10px 'IBM Plex Mono'`;
+    ctx.textAlign = 'left'; ctx.fillText(`${name.split(' ')[0]} (${m.auc})`, lx + 18, ly);
+  });
+}
+
+// ─── PR ────────────────────────────────────────────────────────────────────
+function renderPR() {
+  const { ctx, W, H } = setupCanvas('prCanvas');
+  const pad = { t:12, r:12, b:30, l:36 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  drawAxes(ctx, pad, W, H);
+  Object.entries(METRICS.models).forEach(([name, m]) => {
+    ctx.strokeStyle = MODEL_COLORS[name]; ctx.lineWidth = 2;
+    ctx.shadowColor = MODEL_COLORS[name]; ctx.shadowBlur = 5;
+    ctx.beginPath();
+    m.rc.forEach((r, i) => {
+      const x = pad.l + r * pw, y = pad.t + ph - m.pr[i] * ph;
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.stroke(); ctx.shadowBlur = 0;
+  });
+}
+
+// ─── CONFUSION MATRIX ──────────────────────────────────────────────────────
+function renderCM() {
+  const m  = METRICS.models[METRICS.best_model];
+  const cm = m.cm;
+  const tn=cm[0][0], fp=cm[0][1], fn=cm[1][0], tp=cm[1][1];
+  document.getElementById('cm-model-name').textContent = METRICS.best_model;
+  document.getElementById('cmWrap').innerHTML = `
+    <div class="cm-cell cm-tp"><div class="cm-val">${tp}</div><div class="cm-lbl">True Positive</div></div>
+    <div class="cm-cell cm-fp"><div class="cm-val">${fp}</div><div class="cm-lbl">False Positive</div></div>
+    <div class="cm-cell cm-fn"><div class="cm-val">${fn}</div><div class="cm-lbl">False Negative</div></div>
+    <div class="cm-cell cm-tn"><div class="cm-val">${tn}</div><div class="cm-lbl">True Negative</div></div>`;
+}
+
+// ─── DATASET STATS ─────────────────────────────────────────────────────────
+function renderDatasetStats() {
+  const ds = METRICS.dataset_stats;
+  document.getElementById('datasetStats').innerHTML = `
+    <table class="model-table">
+      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td class="text-muted mono">Total transactions</td><td class="mono">${ds.total.toLocaleString()}</td></tr>
+        <tr><td class="text-muted mono">Fraudulent</td><td class="mono text-red">${ds.fraud.toLocaleString()} (${ds.fraud_pct}%)</td></tr>
+        <tr><td class="text-muted mono">Legitimate</td><td class="mono text-green">${ds.legit.toLocaleString()}</td></tr>
+        <tr><td class="text-muted mono">Avg fraud amount</td><td class="mono text-red">$${ds.avg_fraud_amount.toFixed(2)}</td></tr>
+        <tr><td class="text-muted mono">Avg legit amount</td><td class="mono text-green">$${ds.avg_legit_amount.toFixed(2)}</td></tr>
+        <tr><td class="text-muted mono">Avg fraud hour</td><td class="mono">${ds.avg_fraud_hour} (night)</td></tr>
+        <tr><td class="text-muted mono">Isolation Forest F1</td><td class="mono text-amber">${METRICS.isolation_forest.f1}</td></tr>
+      </tbody>
+    </table>`;
+}
+
+// ─── MODEL TABLE ───────────────────────────────────────────────────────────
+function renderModelTable() {
+  const sorted = Object.entries(METRICS.models).sort((a,b) => b[1].auc - a[1].auc);
+  const rows = sorted.map(([name, m], i) => {
+    const tag = i===0 ? 'best' : m.auc >= 0.9 ? 'good' : 'ok';
+    const isBest = name === METRICS.best_model;
+    return `<tr>
+      <td><div class="model-name">
+        <div class="model-color" style="background:${MODEL_COLORS[name]}"></div>
+        ${name}${isBest ? '<span class="best-badge">BEST</span>' : ''}
+      </div></td>
+      <td><span class="score-tag ${tag}">${m.auc}</span></td>
+      <td><span class="score-tag ${tag}">${m.f1}</span></td>
+      <td class="mono text-muted">${m.avg_precision}</td>
+      <td class="mono text-muted">${m.report['1'] ? m.report['1'].precision.toFixed(4) : '—'}</td>
+      <td class="mono text-muted">${m.report['1'] ? m.report['1'].recall.toFixed(4) : '—'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('modelTableWrap').innerHTML = `
+    <table class="model-table">
+      <thead><tr><th>Model</th><th>AUC-ROC</th><th>F1</th><th>Avg Prec.</th><th>Precision</th><th>Recall</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ─── BAR CHARTS ────────────────────────────────────────────────────────────
+function renderBarCharts() {
+  drawBarChart('aucBarCanvas', 'auc');
+  drawBarChart('f1BarCanvas', 'f1');
+}
+
+function drawBarChart(id, metric) {
+  const { ctx, W, H } = setupCanvas(id);
+  const models = Object.entries(METRICS.models);
+  const pad = { t:16, r:16, b:50, l:16 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+  const bw = (pw - (models.length-1)*12) / models.length;
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let i=0; i<=4; i++) {
+    const y = pad.t + i * ph / 4;
+    ctx.fillStyle='rgba(255,255,255,0.04)';
+    ctx.fillRect(pad.l, y, pw, 1);
+  }
+  models.forEach(([name, m], i) => {
+    const val = m[metric];
+    const x   = pad.l + i * (bw + 12);
+    const bh  = val * ph;
+    const y   = pad.t + ph - bh;
+    ctx.fillStyle = MODEL_COLORS[name];
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.roundRect(x, y, bw, bh, [4,4,0,0]);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#8b95a5'; ctx.font = `10px 'IBM Plex Mono'`; ctx.textAlign = 'center';
+    ctx.fillText(val, x + bw/2, y - 6);
+    const short = name.split(' ')[0];
+    ctx.fillText(short, x + bw/2, pad.t + ph + 16);
+  });
+}
+
+// ─── FEATURES ──────────────────────────────────────────────────────────────
+function renderFeatures() {
+  const fi  = METRICS.feature_importance;
+  const max = Math.max(...Object.values(fi));
+  document.getElementById('featureList').innerHTML = Object.entries(fi).map(([k, v]) => `
+    <div class="feat-row">
+      <div class="feat-name">${k}</div>
+      <div class="feat-track"><div class="feat-fill" style="width:0%" data-w="${v/max*100}"></div></div>
+      <div class="feat-pct">${(v*100).toFixed(1)}%</div>
+    </div>`).join('');
+  setTimeout(() => document.querySelectorAll('.feat-fill').forEach(el => el.style.width = el.dataset.w + '%'), 80);
+}
+
+// ─── RADAR ─────────────────────────────────────────────────────────────────
+function renderRadar() {
+  const { ctx, W, H } = setupCanvas('radarCanvas');
+  const fi      = METRICS.feature_importance;
+  const entries = Object.entries(fi).slice(0, 8);
+  const max     = Math.max(...entries.map(e=>e[1]));
+  const cx = W/2, cy = H/2, R = Math.min(W,H)/2 - 36;
+  const N  = entries.length;
+  const ang = i => -Math.PI/2 + (2*Math.PI/N)*i;
+  // Grid
+  [0.25,0.5,0.75,1].forEach(f => {
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    entries.forEach((_, i) => {
+      const a = ang(i), x = cx + f*R*Math.cos(a), y = cy + f*R*Math.sin(a);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.closePath(); ctx.stroke();
+  });
+  entries.forEach((_,i) => {
+    const a = ang(i);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+R*Math.cos(a), cy+R*Math.sin(a)); ctx.stroke();
+  });
+  // Fill
+  ctx.fillStyle   = 'rgba(79,142,247,0.15)';
+  ctx.strokeStyle = '#4f8ef7'; ctx.lineWidth = 2;
+  ctx.shadowColor = '#4f8ef7'; ctx.shadowBlur = 10;
+  ctx.beginPath();
+  entries.forEach(([,v], i) => {
+    const f = v/max, a = ang(i), x = cx+f*R*Math.cos(a), y = cy+f*R*Math.sin(a);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.shadowBlur=0;
+  // Labels
+  ctx.fillStyle = '#8b95a5'; ctx.font = `10px 'IBM Plex Mono'`;
+  entries.forEach(([k],i) => {
+    const a = ang(i), x = cx+(R+18)*Math.cos(a), y = cy+(R+18)*Math.sin(a);
+    ctx.textAlign = Math.cos(a) > 0.1 ? 'left' : Math.cos(a) < -0.1 ? 'right' : 'center';
+    ctx.fillText(k, x, y+4);
+  });
+}
+
+// ─── SIMULATOR ─────────────────────────────────────────────────────────────
+async function runPrediction() {
+  const btn = document.getElementById('runBtn');
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Analyzing…';
+  const body = {
+    amount:   parseFloat(document.getElementById('s-amount').value),
+    hour:     parseInt(document.getElementById('s-hour').value),
+    distance: parseFloat(document.getElementById('s-dist').value),
+    freq:     parseInt(document.getElementById('s-freq').value),
+    mrisk:    parseFloat(document.getElementById('s-mrisk').value),
+    country:  parseInt(document.getElementById('s-country').value),
+    device:   parseInt(document.getElementById('s-device').value),
+    v1:       parseFloat(document.getElementById('s-v1').value),
+  };
+  const r    = await fetch('/api/predict', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const data = await r.json();
+  btn.disabled = false; btn.textContent = 'Analyze Transaction';
+  if (data.error) { alert(data.error); return; }
+  renderRiskResult(data, body);
+}
+
+function renderRiskResult(data, body) {
+  const card  = document.getElementById('riskCard');
+  const colors = { LOW: 'var(--green)', MEDIUM: 'var(--amber)', HIGH: 'var(--red)' };
+  const gaugeColors = { LOW: 'var(--green)', MEDIUM: 'var(--amber)', HIGH: 'var(--red)' };
+  const verdicts = { LOW: '✓  Transaction Approved', MEDIUM: '⚠  Monitor Closely', HIGH: '✗  Flag for Manual Review' };
+
+  card.style.display = 'block';
+  card.className = 'risk-card ' + data.tier;
+  document.getElementById('riskNumber').textContent  = data.pct + '%';
+  document.getElementById('riskTierLbl').textContent = data.tier + ' RISK';
+  document.getElementById('riskVerdict').textContent = verdicts[data.tier];
+  const fill = document.getElementById('riskGaugeFill');
+  fill.style.background = gaugeColors[data.tier];
+  fill.style.width = '0%';
+  setTimeout(() => fill.style.width = data.pct + '%', 50);
+
+  // Risk factors
+  const hour  = body.hour;
+  const factors = [
+    { icon: body.amount > 500 ? '⚠' : '✓', label: 'Transaction amount', value: `$${body.amount.toFixed(2)}`, flag: body.amount > 500 },
+    { icon: (hour < 6 || hour >= 22) ? '⚠' : '✓', label: 'Transaction hour', value: `${hour}:00`, flag: hour<6||hour>=22 },
+    { icon: body.distance > 100 ? '⚠' : '✓', label: 'Distance from home', value: `${body.distance} km`, flag: body.distance > 100 },
+    { icon: body.freq > 5 ? '⚠' : '✓', label: 'Transactions / 24 h', value: body.freq, flag: body.freq > 5 },
+    { icon: body.mrisk > 0.5 ? '⚠' : '✓', label: 'Merchant risk score', value: body.mrisk.toFixed(2), flag: body.mrisk > 0.5 },
+    { icon: !body.country ? '⚠' : '✓', label: 'Country match', value: body.country ? 'Yes' : 'No', flag: !body.country },
+    { icon: body.device ? '⚠' : '✓', label: 'New device', value: body.device ? 'Yes' : 'No', flag: body.device },
+  ];
+  document.getElementById('factorList').innerHTML = factors.map(f => `
+    <div class="factor-item">
+      <span class="factor-icon">${f.icon}</span>
+      <span class="factor-label">${f.label}</span>
+      <span class="factor-value ${f.flag ? 'text-amber' : 'text-green'}">${f.value}</span>
+    </div>`).join('');
+}
+
+// ─── LIVE FEED ─────────────────────────────────────────────────────────────
+function toggleFeed() {
+  if (feedRunning) {
+    clearInterval(feedInterval);
+    feedRunning = false;
+    document.getElementById('feedToggle').textContent = '▶ Start Feed';
+  } else {
+    feedRunning = true;
+    document.getElementById('feedToggle').textContent = '⏹ Stop Feed';
+    document.getElementById('feedEmpty').style.display = 'none';
+    feedInterval = setInterval(fetchTx, 1200);
+  }
+}
+
+function clearFeed() {
+  feedTxns=[]; feedTotal=0; feedFraud=0; feedRisks=[]; feedAlerts=0;
+  document.getElementById('feedBody').innerHTML = '';
+  document.getElementById('feedEmpty').style.display = 'block';
+  updateFeedStats();
+  document.getElementById('alertCount').textContent = 0;
+}
+
+async function fetchTx() {
+  const r = await fetch('/api/simulate_stream');
+  const tx = await r.json();
+  tph++;
+  feedTotal++;
+  if (tx.is_fraud || tx.tier === 'HIGH') { feedFraud++; feedAlerts++; }
+  feedRisks.push(tx.risk);
+  document.getElementById('alertCount').textContent = feedAlerts > 99 ? '99+' : feedAlerts;
+  addTxRow(tx);
+  updateFeedStats();
+}
+
+function addTxRow(tx) {
+  const body = document.getElementById('feedBody');
+  const tr   = document.createElement('tr');
+  tr.className = 'new';
+  tr.innerHTML = `
+    <td><span class="tx-id">${tx.id}</span></td>
+    <td><span class="tx-merchant">${tx.merchant}</span></td>
+    <td><span class="tx-amount">$${tx.amount.toFixed(2)}</span></td>
+    <td class="mono text-muted">${tx.country}</td>
+    <td class="mono text-muted">${tx.ts}</td>
+    <td><span class="tier-chip ${tx.tier}">● ${tx.tier}</span></td>`;
+  body.insertBefore(tr, body.firstChild);
+  if (body.children.length > 50) body.removeChild(body.lastChild);
+}
+
+function updateFeedStats() {
+  document.getElementById('feedTotal').textContent    = feedTotal;
+  document.getElementById('feedFraud').textContent    = feedFraud;
+  document.getElementById('feedLegit').textContent    = feedTotal - feedFraud;
+  const rate = feedTotal > 0 ? ((feedFraud/feedTotal)*100).toFixed(1) : '0';
+  document.getElementById('liveFraudRate').textContent = rate + '%';
+  const avg = feedRisks.length > 0 ? (feedRisks.reduce((a,b)=>a+b,0)/feedRisks.length*100).toFixed(1) : '—';
+  document.getElementById('liveAvgRisk').textContent   = avg + (avg!=='—'?'%':'');
+  document.getElementById('liveHighRisk').textContent  = feedAlerts;
+  document.getElementById('liveThroughput').textContent = Math.round(tph * 50);
+}
+
+// ─── BOOT ──────────────────────────────────────────────────────────────────
+async function boot() {
+  // Check if already trained
+  const r = await fetch('/api/status');
+  const s = await r.json();
+  if (s.status === 'ready') {
+    await loadMetrics();
+  } else {
+    // Auto-start training
+    document.getElementById('splashMsg').textContent = 'Starting model training…';
+    await fetch('/api/train', { method: 'POST' });
+    pollInterval = setInterval(async () => {
+      const r2 = await fetch('/api/status');
+      const s2 = await r2.json();
+      updateStatusUI(s2);
+      if (s2.status === 'ready') {
+        clearInterval(pollInterval);
+        await loadMetrics();
+        document.getElementById('trainBtn').disabled = false;
+      }
+    }, 700);
+  }
+}
+
+window.addEventListener('load', boot);
+window.addEventListener('resize', () => { if (METRICS) { renderROC(); renderPR(); renderBarCharts(); renderRadar(); } });
+</script>
+</body>
+</html>
